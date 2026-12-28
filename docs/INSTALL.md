@@ -1,5 +1,7 @@
 # Installation
 
+For a sanitized, reusable wired/wireless IPv4 and IPv6 network setup on different devices, see [NETWORK-SETUP.md](NETWORK-SETUP.md). Apply only the matching scenario; no automatic network provisioning is performed by the suite.
+
 ## Reference environment
 
 - OpenWrt 25.12.5

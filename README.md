@@ -74,7 +74,7 @@ A configured DHCPv6 interface and IPv6-capable upstream are prerequisites. No au
 
 A supported profile has a literal IPv6 VLESS first outbound and an IPv4-only TUN with auto_route and auto_redirect enabled. The router must already have a working IPv6 WAN/WWAN route; this suite does not provision WAN6. The IPv6 upstream path sets DNS strategy to ipv4_only if needed, installs an independent IPv6 guard, permits the configured upstream TCP endpoint, and reconciles missing sing-box nftables exceptions using a watchdog. This is not dual-stack LAN interception. Existing IPv4 profiles retain their switching path with control-plane reconciliation. Use the existing allow policy for this IPv6 upstream mode; the independent guard still blocks forwarded IPv6. The temporary interactive ipv6-test command is intended for diagnostics, not ordinary mode switching.
 
-For optional WWAN6 setup and diagnostics, see [INSTALL.md](docs/INSTALL.md).
+For a sanitized, portable WAN/WAN6/WWAN/WWAN6 configuration reference (wired, wireless or dual uplinks), see [通用上游网络配置指南 / NETWORK-SETUP.md](docs/NETWORK-SETUP.md). It is an opt-in reference; the installer does not rewrite network settings.
 
 ## Highlights
 
@@ -260,6 +260,7 @@ Do not publish real `modeN.json` files or export archives. They may contain serv
 See also:
 
 - [`docs/INSTALL.md`](docs/INSTALL.md)
+- [`docs/NETWORK-SETUP.md`](docs/NETWORK-SETUP.md)
 - [`docs/USAGE.md`](docs/USAGE.md)
 - [`docs/PACKAGING.md`](docs/PACKAGING.md)
 - [`docs/MIGRATION.md`](docs/MIGRATION.md)

@@ -62,6 +62,10 @@ The wrapper waits for the configured upstream/default route, enables sing-box wh
 proxy-mode restart
 ```
 
+## WAN / WWAN network configuration
+
+See [NETWORK-SETUP.md](NETWORK-SETUP.md) for a sanitized, reusable dual-stack configuration guide, including optional wired-first metrics, WAN6/WWAN6, checks and rollback. Proxy Mode does not automatically change network settings or select another proxy node when IPv6 is unavailable.
+
 ## WWAN recovery
 
 Configure the upstream interface:
