@@ -2,7 +2,7 @@
 
 Portable sing-box mode manager for OpenWrt with a LuCI GUI, dynamic modes, IPv6 leak protection, safe validation/rollback, upstream recovery, migration tools and reproducible OpenWrt package builds.
 
-> Current version: **v1.2.0 source candidate**. Reference environment: OpenWrt 25.12.5 on mediatek/filogic (RAX3000M), sing-box 1.13.18. The operator confirmed basic IPv6 upstream operation and working hostname-based A-B proxy operation on the RAX3000M. v1.1.1 introduced independent bootstrap DNS for eligible single-hop and two-hop IPv4 hostname VLESS profiles, including legacy mode migration and compatibility with jq builds without Oniguruma. Full IPv4 regression, UDP end-to-end, reboot/reconnect and leak testing remain pending.
+> Current version: **v1.2.1 source candidate**. Reference environment: OpenWrt 25.12.5 on mediatek/filogic (RAX3000M), sing-box 1.13.18. The operator confirmed basic IPv6 upstream operation and working hostname-based A-B proxy operation on the RAX3000M. v1.1.1 introduced independent bootstrap DNS for eligible single-hop and two-hop IPv4 hostname VLESS profiles, including legacy mode migration and compatibility with jq builds without Oniguruma. Full IPv4 regression, UDP end-to-end, reboot/reconnect and leak testing remain pending.
 
 ## 一键安装 / 升级
 
@@ -17,7 +17,11 @@ The source installer installs missing official dependencies (including sing-box 
 
 For the prior reproducible APK candidate, see the [v1.1.2 candidate release](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/releases/tag/v1.1.2) (available after the build succeeds). Verify SHA256SUMS before installing; the official sing-box package must be installed first.
 
-## One-click subscription (v1.2.0 source candidate)
+## v1.2.1 process detection compatibility
+
+On Skyworth SK-D847N (custom Linux 7.3.10), `pgrep -x sing-box` returned failure for a live sing-box process while `pidof sing-box` worked. The operator confirmed two successful switches to a literal IPv6 VLESS mode after replacing the wrapper's process checks. This source update also uses PID-based checks in the core, installer, watchdog and IPv6 diagnostic; the watchdog compares the exact running configuration argument via /proc. The independent IPv6 guard remains unchanged. Full traffic/leak and reboot regression testing on both devices remains pending.
+
+## One-click subscription (introduced in v1.2.0)
 
 In LuCI **Services → Proxy Mode → Import Subscription**, enter an optional mode
 name and a trusted HTTPS subscription URL, then select **Import & Switch**.
@@ -189,7 +193,7 @@ Useful diagnostics:
 ubus call network.interface.wwan status
 ip -4 route
 proxy-mode status
-pgrep -af sing-box
+pidof sing-box
 cat /tmp/proxy-mode-recover.log 2>/dev/null
 logread | grep -Ei 'proxy-mode|sing-box|wwan' | tail -100
 ```

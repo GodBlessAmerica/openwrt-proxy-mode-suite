@@ -9,7 +9,7 @@ FW_OUTPUT_SECTION="proxy_mode_ipv6_output"
 MODE_REGISTRY="proxy-mode"
 
 is_running() {
-    pgrep -f '/usr/bin/sing-box run' >/dev/null 2>&1
+    pidof sing-box >/dev/null 2>&1
 }
 
 get_ipv6_mode() {
@@ -184,7 +184,12 @@ show_status() {
     echo "当前模式：$(mode_description "$number")"
     echo "配置文件：${current:-未设置}"
     show_ipv6_status
-    if is_running; then echo "运行状态：正常"; pgrep -af '[s]ing-box'; else echo "运行状态：已停止"; fi
+    if is_running; then echo "运行状态：正常"; for p in $(pidof sing-box 2>/dev/null); do
+        [ -r "/proc/$p/cmdline" ] || continue
+        printf '%s ' "$p"
+        tr '\000' ' ' < "/proc/$p/cmdline" 2>/dev/null
+        printf '\n'
+    done; else echo "运行状态：已停止"; fi
 }
 
 restore_ipv6_state() {

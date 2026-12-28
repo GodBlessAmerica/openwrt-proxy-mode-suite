@@ -184,7 +184,9 @@ v6_restart() {
     v6_apply "$cfg" || return 1
     sleep 5
     "$V6" "$cfg" guard && v6_apply "$cfg" || return 1
-    pgrep -x sing-box >/dev/null 2>&1 && dns_healthy
+    pidof sing-box >/dev/null 2>&1 || { echo "IPv6 upstream: sing-box process not running." >&2; return 1; }
+    dns_healthy || { echo "IPv6 upstream: DNS or uplink health check failed." >&2; return 1; }
+    return 0
 }
 v6_switch() {
     target="$1"
@@ -252,7 +254,7 @@ switch_transaction() {
     saved_config="$(uci -q get "$UCI_KEY" 2>/dev/null)"
     saved_enabled="$(uci -q get sing-box.main.enabled 2>/dev/null)"
     saved_running=0; saved_guard=0
-    pgrep -x sing-box >/dev/null 2>&1 && saved_running=1
+    pidof sing-box >/dev/null 2>&1 && saved_running=1
     nft list table inet proxy_mode_v6 >/dev/null 2>&1 && saved_guard=1
     SWITCH_TOUCHED=0
     if switch_safely "$1"; then return 0; fi
@@ -279,7 +281,7 @@ switch_transaction() {
                 "$SERVICE" restart || ok=0
                 sleep 3
             fi
-            pgrep -x sing-box >/dev/null 2>&1 || ok=0
+            pidof sing-box >/dev/null 2>&1 || ok=0
         else
             ok=0
         fi

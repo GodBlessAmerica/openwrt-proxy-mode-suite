@@ -23,7 +23,8 @@ uci() {
     esac
 }
 nft() { return 1; }
-pgrep() { [ "$running" = 1 ]; }
+pgrep() { return 1; } # Reproduce SK-D847N false negative.
+pidof() { [ "$1" = sing-box ] && [ "$running" = 1 ]; }
 is_v6_mode() { return 1; }
 v6_clear() { return 0; }
 sleep() { :; }
@@ -43,3 +44,18 @@ config="$old"; enabled=1; running=1
 rc=0; switch_transaction 9 || rc=$?
 [ "$rc" = 1 ] && [ "$config" = "$old" ] && [ "$running" = 1 ]
 echo 'Switch rollback regression passed'
+
+# Validate watchdog selection against NUL-delimited argv, independent of pgrep.
+mkdir -p "$T/proc/123"
+sed -n '/^running_config() {/,/^}/p' "$ROOT/scripts/ipv6-watchdog.sh" |
+    sed 's#"/proc/#"$T/proc/#g' > "$T/watchdog-functions"
+. "$T/watchdog-functions"
+pidof() { [ "$1" = sing-box ] && printf '%s\n' 123; }
+printf '/usr/bin/sing-box\000run\000-c\000/etc/sing-box/mode9.json\000-D\000/usr/share/sing-box\000' > "$T/proc/123/cmdline"
+running_config /etc/sing-box/mode9.json
+if running_config /etc/sing-box/mode99.json; then exit 1; fi
+printf '/usr/bin/sing-box\000check\000-c\000/etc/sing-box/mode9.json\000' > "$T/proc/123/cmdline"
+if running_config /etc/sing-box/mode9.json; then exit 1; fi
+rm -f "$T/proc/123/cmdline"
+if running_config /etc/sing-box/mode9.json; then exit 1; fi
+echo 'Watchdog process identity regression passed'

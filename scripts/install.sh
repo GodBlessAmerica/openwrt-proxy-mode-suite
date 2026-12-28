@@ -64,7 +64,17 @@ if [ ! -f /etc/sing-box/mode1.json ] && [ "$(uci -q get proxy-mode.mode1.name 2>
 fi
 mkdir -p /etc/sing-box
 
-RUNTIME_CONFIG="$(pgrep -af '/usr/bin/sing-box run' 2>/dev/null | sed -n 's#.*[[:space:]]-c[[:space:]]\([^[:space:]]*\).*#\1#p' | head -n 1 || true)"
+RUNTIME_CONFIG="$(
+    for p in $(pidof sing-box 2>/dev/null); do
+        [ -r "/proc/$p/cmdline" ] || continue
+        tr '\000' '\n' < "/proc/$p/cmdline" 2>/dev/null | awk '
+            NR==1 { executable=($0=="/usr/bin/sing-box"); next }
+            NR==2 { run=($0=="run"); next }
+            executable && run && previous=="-c" { print; exit }
+            { previous=$0 }
+        '
+    done | head -n 1
+)"
 SAVED_CONFIG="$(uci -q get sing-box.main.conffile 2>/dev/null || true)"
 SELECTED_CONFIG=''
 

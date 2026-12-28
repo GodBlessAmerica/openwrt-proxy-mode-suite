@@ -82,7 +82,7 @@ cleanup() {
         echo 'Restoring original mode...'
         if "$SERVICE" start; then
             sleep 3
-            if ! pgrep -f '/usr/bin/sing-box run' >/dev/null 2>&1; then restored=0; fi
+            if ! pidof sing-box >/dev/null 2>&1; then restored=0; fi
         else restored=0; fi
     fi
     if [ "$guard" -eq 1 ] && [ "$restored" -eq 1 ]; then
@@ -125,7 +125,7 @@ guard=1
 stopped=1
 "$SERVICE" stop || fail 'Cannot stop original service'
 sleep 2
-if pgrep -f '/usr/bin/sing-box run' >/dev/null 2>&1; then fail 'Original process did not stop'; fi
+if pidof sing-box >/dev/null 2>&1; then fail 'Original process did not stop'; fi
 /usr/bin/sing-box run -c "$tmp/config.json" -D "$workdir" > "$tmp/sing-box.log" 2>&1 &
 pid=$!
 i=0
