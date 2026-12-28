@@ -24,7 +24,7 @@ proxy-mode stop
 
 ## Fresh router
 
-With no managed `modeN.json`, rc3 reports:
+With no managed `modeN.json`, v1.2.1 reports:
 
 ```text
 当前模式：未配置
@@ -81,7 +81,7 @@ Diagnostics:
 ubus call network.interface.wwan status
 ip -4 route
 proxy-mode status
-pgrep -af sing-box
+pidof sing-box
 cat /tmp/proxy-mode-recover.log 2>/dev/null
 logread | grep -Ei 'proxy-mode|sing-box|wwan' | tail -100
 ```
@@ -103,6 +103,8 @@ proxy-mode ipv6 allow
 When protection is active, Proxy Mode generates a `modeN-ipv6-block.json` variant and reports firewall, DNS-strategy and sing-box IPv6-rule health.
 
 Edit the base `modeN.json`, not the generated protected variant.
+
+For a literal IPv6 VLESS first hop with an IPv4-only TUN, the independent upstream guard is different from the general IPv6 block policy. Keep the general policy set to allow for that mode; the separate `proxy_mode_v6` nftables table permits the configured upstream IPv6 TCP endpoint and restricts forwarded IPv6. `proxy-mode status` can show "IPv6 upstream guard: active" alongside the general allow policy. Table presence and DNS health alone are not proof of a leak-free connection. Test from an actual LAN client with other uplinks and local proxies disconnected.
 
 Validate manually:
 
@@ -139,7 +141,7 @@ Import:
 Do not publish real mode files or export archives. They may contain server addresses, UUIDs, passwords, private keys, short IDs, subscription URLs or other credentials.
 
 
-## One-click subscription (v1.2.0 source candidate)
+## One-click subscription (introduced in v1.2.0; included in v1.2.1)
 
 In LuCI **Services → Proxy Mode → Import Subscription**, enter an optional mode
 name and a trusted HTTPS subscription URL, then select **Import & Switch**.
@@ -174,5 +176,5 @@ as a recovery path; the LAN exclusion is not a guarantee against all profiles.
 v1.2.0 also bypasses the mode-switch lock for read-only log queries and adds
 signal cleanup for switch/watchdog locks. An already stale lock from an older
 version may require manual cleanup only after verifying no switch is running.
-Hardware tests on the SK-D847N and RAX3000M are still required.
+Live-provider subscription tests and comprehensive cross-device regression remain pending.
 

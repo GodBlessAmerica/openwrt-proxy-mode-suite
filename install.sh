@@ -6,9 +6,9 @@ umask 077
 [ -f /etc/openwrt_release ] || { echo 'OpenWrt required' >&2; exit 1; }
 command -v apk >/dev/null || { echo 'APK-based OpenWrt required' >&2; exit 1; }
 D="$(mktemp -d /tmp/proxy-mode-suite-XXXXXX)"
-# Prefer an explicitly selected source ref; default is the maintained main.
-REF="main"
-URL="https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/archive/refs/heads/$REF.tar.gz"
+# v1.2.1 frozen source baseline: never fetch a moving branch.
+REF="e45c9bde59320b35889dc6079a8c58c3dfb2a5b8"
+URL="https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/archive/$REF.tar.gz"
 if command -v curl >/dev/null; then
   curl -fL --retry 2 --connect-timeout 20 -o "$D/source.tar.gz" "$URL"
 else

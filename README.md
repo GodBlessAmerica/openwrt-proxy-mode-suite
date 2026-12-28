@@ -2,18 +2,18 @@
 
 Portable sing-box mode manager for OpenWrt with a LuCI GUI, dynamic modes, IPv6 leak protection, safe validation/rollback, upstream recovery, migration tools and reproducible OpenWrt package builds.
 
-> Current version: **v1.2.1 source candidate**. Reference environment: OpenWrt 25.12.5 on mediatek/filogic (RAX3000M), sing-box 1.13.18. The operator confirmed basic IPv6 upstream operation and working hostname-based A-B proxy operation on the RAX3000M. v1.1.1 introduced independent bootstrap DNS for eligible single-hop and two-hop IPv4 hostname VLESS profiles, including legacy mode migration and compatibility with jq builds without Oniguruma. Full IPv4 regression, UDP end-to-end, reboot/reconnect and leak testing remain pending.
+> **Current recommended source release: v1.2.1 (2026-12-28).** Frozen after the operator confirmed the current main build working. The exact runtime source is commit [`e45c9bde5932`](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/commit/e45c9bde59320b35889dc6079a8c58c3dfb2a5b8). Use the `stable/v1.2.1` maintenance snapshot for installation; main remains the development branch. See [release notes](docs/RELEASE-v1.2.1.md) for evidence and limitations.
 
 ## 一键安装 / 升级
 
-For an existing compatible installation or a fresh APK-based OpenWrt router, connect by trusted LAN SSH as root, review the installer, and run:
+**推荐版本：v1.2.1 固定源码版。** 适用于兼容的 APK-based OpenWrt 25.12 设备；在可信 LAN SSH 中使用 root 执行，建议先查看脚本并备份私有配置。无需重刷固件。安装器下载固定提交，不会随 main 后续更新而改变。
 
 ```sh
-curl -fL -o /tmp/proxy-mode-install.sh https://raw.githubusercontent.com/GodBlessAmerica/openwrt-proxy-mode-suite/main/install.sh
+curl -fL --retry 3 -o /tmp/proxy-mode-install.sh https://raw.githubusercontent.com/GodBlessAmerica/openwrt-proxy-mode-suite/stable/v1.2.1/install.sh && \
 sh /tmp/proxy-mode-install.sh
 ```
 
-The source installer installs missing official dependencies (including sing-box and LuCI), backs up existing suite files, preserves existing mode JSON and settings, and installs the IPv6 guard and watchdog. It does not flash firmware. Existing managed modes are preserved; a fresh installation without a managed mode stays unconfigured. RPC/LuCI services are restarted; keep LAN SSH available. This unified source entry point has not yet received separate fresh-device verification. Do not mix source upgrades with APK package management without considering file ownership.
+The source installer installs missing official dependencies (including sing-box and LuCI), backs up existing suite files, preserves existing mode JSON and settings, and installs the IPv6 guard and watchdog. It does not flash firmware. Existing managed modes are preserved; a fresh installation without a managed mode stays unconfigured. RPC/LuCI services are restarted; keep LAN SSH available. The v1.2.1 source upgrade was confirmed on SK-D847N; clean-device, long-running, and comprehensive cross-device verification remain pending. Do not mix source upgrades with APK package management without considering file ownership.
 
 For the prior reproducible APK candidate, see the [v1.1.2 candidate release](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/releases/tag/v1.1.2) (available after the build succeeds). Verify SHA256SUMS before installing; the official sing-box package must be installed first.
 
@@ -56,7 +56,7 @@ as a recovery path; the LAN exclusion is not a guarantee against all profiles.
 v1.2.0 also bypasses the mode-switch lock for read-only log queries and adds
 signal cleanup for switch/watchdog locks. An already stale lock from an older
 version may require manual cleanup only after verifying no switch is running.
-Hardware tests on the SK-D847N and RAX3000M are still required.
+Subscription live-provider and full cross-device regression remain pending.
 
 ## Automatic DNS bootstrap (introduced in v1.1.1)
 
@@ -68,7 +68,7 @@ The device operator reproduced an IPv6 acquisition failure while an IPv4 TUN pro
 
 The wrapper and three-second watchdog reconcile tagged nftables exceptions for neighbor discovery and link-local DHCPv6 on configured DHCPv6 interfaces that match an IPv4 default-route device, excluding LAN. These exceptions do not intentionally permit ordinary public IPv6 traffic or change forwarding. Before switching to a literal IPv6 node, the wrapper retries route readiness for up to 30 one-second iterations without stopping the current proxy. The existing independent IPv6 upstream guard remains in place. An explicit block policy still prevents switching to IPv6 upstream.
 
-A configured DHCPv6 interface and IPv6-capable upstream are prerequisites. No automatic network UCI provisioning is performed. Reboot, reconnect, address renewal and leakage regression are not yet fully verified; this remains a release candidate.
+A configured DHCPv6 interface and IPv6-capable upstream are prerequisites. No automatic network UCI provisioning is performed. Reboot, reconnect, address renewal and leakage regression are not yet fully verified; these are known verification limits of this fixed source release.
 
 ## IPv6 upstream
 
@@ -222,7 +222,7 @@ proxy-mode status
 
 ## Source installation
 
-For development/recovery using the latest `main`:
+For development/recovery only, using the latest `main` (not the frozen release):
 
 ```sh
 cd /tmp

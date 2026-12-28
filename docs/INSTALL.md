@@ -10,18 +10,18 @@
 
 The suite manages the official OpenWrt sing-box package; it does not replace it.
 
-## Unified source install or upgrade (v1.2.0 source candidate)
+## Recommended fixed source installation / upgrade (v1.2.1)
 
 Run as root over trusted LAN SSH, after reviewing the downloaded script:
 
 ```sh
-curl -fL -o /tmp/proxy-mode-install.sh https://raw.githubusercontent.com/GodBlessAmerica/openwrt-proxy-mode-suite/main/install.sh
+curl -fL --retry 3 -o /tmp/proxy-mode-install.sh https://raw.githubusercontent.com/GodBlessAmerica/openwrt-proxy-mode-suite/stable/v1.2.1/install.sh && \
 sh /tmp/proxy-mode-install.sh
 ```
 
-The entry installs missing official dependencies (including curl for HTTPS subscriptions) and then runs the full suite installer. Existing private profiles remain in place; fresh systems without a managed mode remain unconfigured. The source installer records component backups at /root/proxy-mode-suite-backup-*; these are private and are not a fully tested automatic rollback. Do not upload them. A working WAN/WWAN IPv6 route is required for IPv6 upstream. Fresh installation and reboot/reconnect validation for this candidate remain pending.
+The entry installs missing official dependencies (including curl for HTTPS subscriptions) and then runs the full suite installer. Existing private profiles remain in place; fresh systems without a managed mode remain unconfigured. The source installer records component backups at /root/proxy-mode-suite-backup-*; these are private and are not a fully tested automatic rollback. Do not upload them. A working WAN/WWAN IPv6 route is required for IPv6 upstream. The installer retrieves the exact runtime source commit `e45c9bde59320b35889dc6079a8c58c3dfb2a5b8` ([archive](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/archive/e45c9bde59320b35889dc6079a8c58c3dfb2a5b8.tar.gz)), not the moving main branch. Expected output: `Installed OpenWrt Proxy Mode Suite 1.2.1.` See [release notes](RELEASE-v1.2.1.md) for verified behavior and remaining validation. The SK-D847N source upgrade worked; clean-device and comprehensive reboot/reconnect validation remain pending.
 
-## Current v1.1.2 APK installation (alternative to source installation)
+## Historical v1.1.2 APK installation (not v1.2.1)
 
 For OpenWrt 25.12.5 mediatek/filogic with official sing-box and LuCI already installed, download the two exact packages and manifest from the [v1.1.2 release](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/releases/tag/v1.1.2). Use a trusted LAN SSH session; back up private profiles first. Do not mix source-managed and APK-managed files without checking ownership.
 
@@ -52,7 +52,7 @@ The device operator reproduced an IPv6 acquisition failure while an IPv4 TUN pro
 
 The wrapper and three-second watchdog reconcile tagged nftables exceptions for neighbor discovery and link-local DHCPv6 on configured DHCPv6 interfaces that match an IPv4 default-route device, excluding LAN. These exceptions do not intentionally permit ordinary public IPv6 traffic or change forwarding. Before switching to a literal IPv6 node, the wrapper retries route readiness for up to 30 one-second iterations without stopping the current proxy. The existing independent IPv6 upstream guard remains in place. An explicit block policy still prevents switching to IPv6 upstream.
 
-A configured DHCPv6 interface and IPv6-capable upstream are prerequisites. No automatic network UCI provisioning is performed. Reboot, reconnect, address renewal and leakage regression are not yet fully verified; this remains a release candidate.
+A configured DHCPv6 interface and IPv6-capable upstream are prerequisites. No automatic network UCI provisioning is performed. Reboot, reconnect, address renewal and leakage regression are not yet fully verified; these remain known verification limits.
 
 ### Optional wireless uplink IPv6 setup
 
@@ -257,7 +257,7 @@ Back up important routers before upgrades:
 
 ## Source installation from GitHub
 
-For development/recovery using the latest `main`:
+For development/recovery only using the moving `main`; use the fixed installer above for everyday installation:
 
 ```sh
 cd /tmp
@@ -279,7 +279,7 @@ Proxy Mode owns sing-box boot sequencing; unconditional sing-box autostart is di
 Fresh install: no managed mode found; Proxy Mode remains unconfigured.
 ```
 
-Use the current release APKs for package-managed installations and the source installer for source-managed installations. Historical rc3 instructions are for recovery only.
+v1.2.1 is a source release; no v1.2.1 APK artifacts are provided here. Do not use older APKs as an upgrade to v1.2.1. Historical rc3 instructions are for recovery only.
 
 ## Verify after installation
 
@@ -287,7 +287,7 @@ Use the current release APKs for package-managed installations and the source in
 proxy-mode status
 proxy-mode health
 uci -q show sing-box
-pgrep -af sing-box
+pidof sing-box
 ls -l /etc/rc.d/*sing-box* 2>/dev/null || echo "sing-box rc.d autostart disabled"
 ```
 
@@ -316,7 +316,7 @@ Useful checks:
 ubus call network.interface.wwan status
 ip -4 route
 proxy-mode status
-pgrep -af sing-box
+pidof sing-box
 cat /tmp/proxy-mode-recover.log 2>/dev/null
 logread | grep -Ei 'proxy-mode|sing-box|wwan' | tail -100
 ```
