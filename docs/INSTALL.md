@@ -10,7 +10,7 @@
 
 The suite manages the official OpenWrt sing-box package; it does not replace it.
 
-## Unified source install or upgrade (v1.1.2 candidate)
+## Unified source install or upgrade (v1.2.0 source candidate)
 
 Run as root over trusted LAN SSH, after reviewing the downloaded script:
 
@@ -19,7 +19,7 @@ curl -fL -o /tmp/proxy-mode-install.sh https://raw.githubusercontent.com/GodBles
 sh /tmp/proxy-mode-install.sh
 ```
 
-The entry installs missing official dependencies and then runs the full suite installer. Existing private profiles remain in place; fresh systems without a managed mode remain unconfigured. The source installer records component backups at /root/proxy-mode-suite-backup-*; these are private and are not a fully tested automatic rollback. Do not upload them. A working WAN/WWAN IPv6 route is required for IPv6 upstream. Fresh installation and reboot/reconnect validation for this candidate remain pending.
+The entry installs missing official dependencies (including curl for HTTPS subscriptions) and then runs the full suite installer. Existing private profiles remain in place; fresh systems without a managed mode remain unconfigured. The source installer records component backups at /root/proxy-mode-suite-backup-*; these are private and are not a fully tested automatic rollback. Do not upload them. A working WAN/WWAN IPv6 route is required for IPv6 upstream. Fresh installation and reboot/reconnect validation for this candidate remain pending.
 
 ## Current v1.1.2 APK installation (alternative to source installation)
 

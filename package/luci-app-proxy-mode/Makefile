@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-proxy-mode
-PKG_VERSION:=1.1.2
+PKG_VERSION:=1.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=GodBlessAmerica
@@ -19,13 +19,13 @@ define Package/luci-app-proxy-mode
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=LuCI support for Proxy Mode Suite
-  DEPENDS:=+proxy-mode-core
+  DEPENDS:=+proxy-mode-core +curl
 endef
 
 define Package/luci-app-proxy-mode/description
  LuCI frontend for Proxy Mode Suite: status dashboard, dynamic mode management,
  explicit numeric mode creation, IPv6 leak protection, service control and
- sing-box logs. This package ships static LuCI assets and an RPC helper only.
+ sing-box logs, HTTPS subscription import and activation. This package ships static LuCI assets and an RPC helper only.
 endef
 
 define Build/Compile
@@ -33,6 +33,7 @@ endef
 
 define Package/luci-app-proxy-mode/install
 	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) $(SUITE_ROOT)/scripts/subscription.sh $(1)/usr/libexec/proxy-mode-subscription
 	$(INSTALL_BIN) $(SUITE_ROOT)/luci-app-proxy-mode/usr/libexec/proxy-mode-ui $(1)/usr/libexec/proxy-mode-ui
 
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d

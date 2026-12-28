@@ -2,7 +2,7 @@
 
 Portable sing-box mode manager for OpenWrt with a LuCI GUI, dynamic modes, IPv6 leak protection, safe validation/rollback, upstream recovery, migration tools and reproducible OpenWrt package builds.
 
-> Current version: **v1.1.2 release candidate**. Reference environment: OpenWrt 25.12.5 on mediatek/filogic (RAX3000M), sing-box 1.13.18. The operator confirmed basic IPv6 upstream operation and working hostname-based A-B proxy operation on the RAX3000M. v1.1.1 introduced independent bootstrap DNS for eligible single-hop and two-hop IPv4 hostname VLESS profiles, including legacy mode migration and compatibility with jq builds without Oniguruma. Full IPv4 regression, UDP end-to-end, reboot/reconnect and leak testing remain pending.
+> Current version: **v1.2.0 source candidate**. Reference environment: OpenWrt 25.12.5 on mediatek/filogic (RAX3000M), sing-box 1.13.18. The operator confirmed basic IPv6 upstream operation and working hostname-based A-B proxy operation on the RAX3000M. v1.1.1 introduced independent bootstrap DNS for eligible single-hop and two-hop IPv4 hostname VLESS profiles, including legacy mode migration and compatibility with jq builds without Oniguruma. Full IPv4 regression, UDP end-to-end, reboot/reconnect and leak testing remain pending.
 
 ## 一键安装 / 升级
 
@@ -15,7 +15,44 @@ sh /tmp/proxy-mode-install.sh
 
 The source installer installs missing official dependencies (including sing-box and LuCI), backs up existing suite files, preserves existing mode JSON and settings, and installs the IPv6 guard and watchdog. It does not flash firmware. Existing managed modes are preserved; a fresh installation without a managed mode stays unconfigured. RPC/LuCI services are restarted; keep LAN SSH available. This unified source entry point has not yet received separate fresh-device verification. Do not mix source upgrades with APK package management without considering file ownership.
 
-For reproducible APKs, see the [v1.1.2 candidate release](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/releases/tag/v1.1.2) (available after the build succeeds). Verify SHA256SUMS before installing; the official sing-box package must be installed first.
+For the prior reproducible APK candidate, see the [v1.1.2 candidate release](https://github.com/GodBlessAmerica/openwrt-proxy-mode-suite/releases/tag/v1.1.2) (available after the build succeeds). Verify SHA256SUMS before installing; the official sing-box package must be installed first.
+
+## One-click subscription (v1.2.0 source candidate)
+
+In LuCI **Services → Proxy Mode → Import Subscription**, enter an optional mode
+name and a trusted HTTPS subscription URL, then select **Import & Switch**.
+Use the provider's **complete native sing-box router JSON** format (one TUN with
+`auto_route: true` and `auto_redirect: true`). Clash YAML, base64 node lists,
+individual share links and mobile-only configs are not converted. For IPv6
+literal first-hop VLESS profiles, the existing IPv6 upstream prerequisites
+still apply. No automatic provisioning of WAN6/WWAN6 is performed.
+
+The router downloads the profile itself using curl with certificate validation,
+HTTPS-only redirects, a 25s transfer timeout and a 512 KiB size limit. It rejects
+invalid profiles, adds the detected br-lan IPv4 CIDR(s) to TUN exclusions while
+preserving existing exclusions, runs existing DNS normalization and `sing-box
+check`, then allocates a free numeric mode without replacing existing files.
+The profile is stored under /etc/sing-box with mode 0600; the name is registered
+in UCI. The import runs as a background job so LuCI RPC does not wait for a
+long switch. On activation failure the new validated profile is kept for manual
+retry; the switch attempts to restore the prior selection and running/stopped
+state, with an explicit warning if rollback fails. Success means service and
+existing DNS health checks passed, not a verified egress IP or leak test.
+
+The URL is not saved in UCI, mode JSON, browser storage or logs by the importer.
+It is submitted to the authenticated router RPC and transiently visible to
+local root; use only trusted LAN HTTPS and trusted providers. A complete
+third-party config can specify arbitrary sing-box routing/listeners and remote
+resources. Review provider trust and settings before activation. Download uses the
+router's current connectivity. No periodic refresh or remote converter is used;
+importing again creates a new mode. Existing modes and Wi-Fi settings are kept.
+If the page is closed, reopen Mode Manager later to see saved modes. Use LAN SSH
+as a recovery path; the LAN exclusion is not a guarantee against all profiles.
+
+v1.2.0 also bypasses the mode-switch lock for read-only log queries and adds
+signal cleanup for switch/watchdog locks. An already stale lock from an older
+version may require manual cleanup only after verifying no switch is running.
+Hardware tests on the SK-D847N and RAX3000M are still required.
 
 ## Automatic DNS bootstrap (introduced in v1.1.1)
 

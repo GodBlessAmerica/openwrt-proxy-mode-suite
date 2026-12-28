@@ -137,3 +137,42 @@ Import:
 ## Security
 
 Do not publish real mode files or export archives. They may contain server addresses, UUIDs, passwords, private keys, short IDs, subscription URLs or other credentials.
+
+
+## One-click subscription (v1.2.0 source candidate)
+
+In LuCI **Services → Proxy Mode → Import Subscription**, enter an optional mode
+name and a trusted HTTPS subscription URL, then select **Import & Switch**.
+Use the provider's **complete native sing-box router JSON** format (one TUN with
+`auto_route: true` and `auto_redirect: true`). Clash YAML, base64 node lists,
+individual share links and mobile-only configs are not converted. For IPv6
+literal first-hop VLESS profiles, the existing IPv6 upstream prerequisites
+still apply. No automatic provisioning of WAN6/WWAN6 is performed.
+
+The router downloads the profile itself using curl with certificate validation,
+HTTPS-only redirects, a 25s transfer timeout and a 512 KiB size limit. It rejects
+invalid profiles, adds the detected br-lan IPv4 CIDR(s) to TUN exclusions while
+preserving existing exclusions, runs existing DNS normalization and `sing-box
+check`, then allocates a free numeric mode without replacing existing files.
+The profile is stored under /etc/sing-box with mode 0600; the name is registered
+in UCI. The import runs as a background job so LuCI RPC does not wait for a
+long switch. On activation failure the new validated profile is kept for manual
+retry; the switch attempts to restore the prior selection and running/stopped
+state, with an explicit warning if rollback fails. Success means service and
+existing DNS health checks passed, not a verified egress IP or leak test.
+
+The URL is not saved in UCI, mode JSON, browser storage or logs by the importer.
+It is submitted to the authenticated router RPC and transiently visible to
+local root; use only trusted LAN HTTPS and trusted providers. A complete
+third-party config can specify arbitrary sing-box routing/listeners and remote
+resources. Review provider trust and settings before activation. Download uses the
+router's current connectivity. No periodic refresh or remote converter is used;
+importing again creates a new mode. Existing modes and Wi-Fi settings are kept.
+If the page is closed, reopen Mode Manager later to see saved modes. Use LAN SSH
+as a recovery path; the LAN exclusion is not a guarantee against all profiles.
+
+v1.2.0 also bypasses the mode-switch lock for read-only log queries and adds
+signal cleanup for switch/watchdog locks. An already stale lock from an older
+version may require manual cleanup only after verifying no switch is running.
+Hardware tests on the SK-D847N and RAX3000M are still required.
+

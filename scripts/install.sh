@@ -10,7 +10,7 @@ command -v jsonfilter >/dev/null 2>&1 || { echo 'ERROR: jsonfilter not found' >&
 [ -f /etc/config/sing-box ] || { echo 'ERROR: official /etc/config/sing-box not found' >&2; exit 1; }
 [ -d /usr/share/luci ] || { echo 'ERROR: LuCI not installed' >&2; exit 1; }
 
-for dep in jq nft; do
+for dep in jq nft curl; do
   command -v "$dep" >/dev/null 2>&1 || { echo "ERROR: missing dependency $dep" >&2; exit 1; }
 done
 [ "$(id -u)" = 0 ] || { echo 'Root required' >&2; exit 1; }
@@ -20,7 +20,7 @@ TS="$(date +%Y%m%d-%H%M%S)"
 BACKUP="/root/proxy-mode-suite-backup-$TS-$"
 mkdir -p "$BACKUP"
 chmod 700 "$BACKUP"
-FILES='/usr/libexec/proxy-mode-dns-bootstrap /etc/init.d/proxy-mode-watchdog /usr/libexec/proxy-mode-ipv6-watchdog /usr/libexec/proxy-mode-ipv6-upstream /usr/libexec/proxy-mode-ipv6-test /usr/bin/proxy-mode /usr/bin/proxy-mode-preflight /usr/libexec/proxy-mode-core /usr/libexec/proxy-mode-export /usr/libexec/proxy-mode-import /usr/libexec/proxy-mode-ui /etc/hotplug.d/iface/99-proxy-mode /usr/share/luci/menu.d/luci-app-proxy-mode.json /usr/share/rpcd/acl.d/luci-app-proxy-mode.json /www/luci-static/resources/view/proxy-mode.js /etc/config/proxy-mode'
+FILES='/usr/libexec/proxy-mode-subscription /usr/libexec/proxy-mode-dns-bootstrap /etc/init.d/proxy-mode-watchdog /usr/libexec/proxy-mode-ipv6-watchdog /usr/libexec/proxy-mode-ipv6-upstream /usr/libexec/proxy-mode-ipv6-test /usr/bin/proxy-mode /usr/bin/proxy-mode-preflight /usr/libexec/proxy-mode-core /usr/libexec/proxy-mode-export /usr/libexec/proxy-mode-import /usr/libexec/proxy-mode-ui /etc/hotplug.d/iface/99-proxy-mode /usr/share/luci/menu.d/luci-app-proxy-mode.json /usr/share/rpcd/acl.d/luci-app-proxy-mode.json /www/luci-static/resources/view/proxy-mode.js /etc/config/proxy-mode'
 for f in $FILES; do
   if [ -e "$f" ]; then mkdir -p "$BACKUP$(dirname "$f")"; cp -p "$f" "$BACKUP$f"; fi
 done
@@ -31,6 +31,8 @@ printf '%s\n' "$BACKUP" > /etc/proxy-mode-suite-last-backup
 
 umask 022
 mkdir -p /usr/bin /usr/libexec /etc/hotplug.d/iface /usr/share/luci/menu.d /usr/share/rpcd/acl.d /www/luci-static/resources/view
+cp "$ROOT/scripts/subscription.sh" /usr/libexec/proxy-mode-subscription
+chmod 755 /usr/libexec/proxy-mode-subscription
 cp "$ROOT/scripts/dns-bootstrap.sh" /usr/libexec/proxy-mode-dns-bootstrap
 chmod 755 /usr/libexec/proxy-mode-dns-bootstrap
 cp "$ROOT/scripts/proxy-mode-wrapper.sh" /usr/bin/proxy-mode

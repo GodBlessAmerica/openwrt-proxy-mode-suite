@@ -16,10 +16,10 @@ else
 fi
 tar -xzf "$D/source.tar.gz" -C "$D"
 ROOT="$D/openwrt-proxy-mode-suite-$REF"
-[ "$(cat "$ROOT/VERSION")" = 1.1.2 ] || { echo 'Unexpected source version' >&2; exit 1; }
+[ "$(cat "$ROOT/VERSION")" = 1.2.0 ] || { echo 'Unexpected source version' >&2; exit 1; }
 # Do not replace an existing sing-box binary or force dependency upgrades.
 missing=''
-for dep in sing-box jq nftables; do
+for dep in sing-box jq nftables curl; do
   case "$dep" in nftables) cmd=nft;; *) cmd="$dep";; esac
   command -v "$cmd" >/dev/null || missing="$missing $dep"
 done

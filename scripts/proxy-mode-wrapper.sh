@@ -184,26 +184,18 @@ v6_restart() {
     v6_apply "$cfg" || return 1
     sleep 5
     "$V6" "$cfg" guard && v6_apply "$cfg" || return 1
-    dns_healthy
+    pgrep -x sing-box >/dev/null 2>&1 && dns_healthy
 }
 v6_switch() {
     target="$1"
-    previous="$(uci -q get "$UCI_KEY" 2>/dev/null)"
     [ "$(uci -q get sing-box.main.ipv6_mode)" != block ] || { echo "IPv6 upstream requires allow policy." >&2; return 1; }
     v6_wait_route "$target" || return 1
+    SWITCH_TOUCHED=1
     if v6_restart "$target"; then
         echo "IPv6 upstream started; independent LAN IPv6 guard active."
         return 0
     fi
-    echo "IPv6 upstream failed; restoring previous mode." >&2
-    if [ -n "$previous" ] && [ -f "$previous" ] && [ "$previous" != "$target" ]; then
-        if is_v6_mode "$previous"; then
-            v6_restart "$previous" || return 1
-        else
-            uci set "$UCI_KEY=$previous" && uci commit sing-box &&
-            "$SERVICE" restart && sleep 3 && dns_healthy && v6_clear
-        fi
-    fi
+    echo "IPv6 upstream failed." >&2
     return 1
 }
 
@@ -239,8 +231,8 @@ switch_safely() {
         return 1
     fi
 
-    old_config="$(uci -q get "$UCI_KEY" 2>/dev/null)"
     sync_route_exclude_for_mode "$number" || return 1
+    SWITCH_TOUCHED=1
     enable_service || return 1
     "$CORE" "$number" || return 1
     v6_bootstrap
@@ -248,22 +240,69 @@ switch_safely() {
 
     if dns_healthy; then
         v6_clear
-        return 0
+        return $?
     fi
 
-    echo "错误：新模式启动后 DNS 健康检查失败，正在回滚。" >&2
-    if [ -n "$old_config" ] && [ -f "$old_config" ] && [ "$old_config" != "$(uci -q get "$UCI_KEY" 2>/dev/null)" ]; then
-        uci set "$UCI_KEY=$old_config"
-        uci commit sing-box
-        if is_v6_mode "$old_config"; then v6_restart "$old_config" || return 1; else "$SERVICE" restart; sleep 3; fi
-        echo "已恢复原配置：$old_config" >&2
-    fi
+    echo "错误：新模式启动后 DNS 健康检查失败。" >&2
     return 1
+}
+
+# Restore the pre-switch selection and service state, including first-ever switch.
+switch_transaction() {
+    saved_config="$(uci -q get "$UCI_KEY" 2>/dev/null)"
+    saved_enabled="$(uci -q get sing-box.main.enabled 2>/dev/null)"
+    saved_running=0; saved_guard=0
+    pgrep -x sing-box >/dev/null 2>&1 && saved_running=1
+    nft list table inet proxy_mode_v6 >/dev/null 2>&1 && saved_guard=1
+    SWITCH_TOUCHED=0
+    if switch_safely "$1"; then return 0; fi
+    [ "$SWITCH_TOUCHED" = 1 ] || return 1
+    echo "模式切换失败，恢复切换前状态。" >&2
+    ok=1
+    "$SERVICE" stop >/dev/null 2>&1 || ok=0
+    if [ -n "$saved_config" ]; then
+        uci set "$UCI_KEY=$saved_config" || ok=0
+    else
+        uci -q delete "$UCI_KEY" || true
+    fi
+    if [ -n "$saved_enabled" ]; then
+        uci set "sing-box.main.enabled=$saved_enabled" || ok=0
+    else
+        uci -q delete sing-box.main.enabled || true
+    fi
+    uci commit sing-box || ok=0
+    if [ "$saved_running" = 1 ]; then
+        if [ -n "$saved_config" ] && [ -f "$saved_config" ]; then
+            if is_v6_mode "$saved_config"; then
+                v6_restart "$saved_config" || ok=0
+            else
+                "$SERVICE" restart || ok=0
+                sleep 3
+            fi
+            pgrep -x sing-box >/dev/null 2>&1 || ok=0
+        else
+            ok=0
+        fi
+    fi
+    if [ "$saved_guard" = 0 ]; then
+        v6_clear || ok=0
+    elif [ -n "$saved_config" ] && [ -f "$saved_config" ] && is_v6_mode "$saved_config"; then
+        "$V6" "$saved_config" guard >/dev/null 2>&1 || ok=0
+    else
+        # An unknown prior guard must not be removed automatically.
+        ok=0
+    fi
+    if [ "$ok" = 1 ]; then
+        echo "已恢复切换前配置和服务状态。" >&2
+        return 1
+    fi
+    echo "警告：回滚未完全成功，请检查服务状态。" >&2
+    return 2
 }
 
 # Serialize mode changes with watchdog reconciliation.
 case "${1:-}" in
-    status|health|ipv6-test) ;;
+    status|health|ipv6-test|log|follow) ;;
     *)
         n=0
         while ! mkdir /tmp/proxy-mode-switch.lock 2>/dev/null; do
@@ -272,6 +311,8 @@ case "${1:-}" in
             sleep 1
         done
         trap 'rmdir /tmp/proxy-mode-switch.lock 2>/dev/null || true' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
         ;;
 esac
 
@@ -323,6 +364,6 @@ case "${1:-}" in
         "$CORE" "$@"
         ;;
     *)
-        switch_safely "$1"
+        switch_transaction "$1"
         ;;
 esac

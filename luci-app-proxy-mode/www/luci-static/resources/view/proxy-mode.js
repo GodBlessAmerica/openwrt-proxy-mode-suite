@@ -17,10 +17,54 @@ function statusCard(label,value,tone,sub){return E('div',{'class':'pm-status-car
 ]);}
 
 return view.extend({
- load(){return Promise.all([run(PM,['status']),run(PM,['log']),run(MGR,['list'])]);},
+ load(){const safe=function(p,a){return run(p,a).catch(function(){return{code:1,stdout:'',stderr:_('RPC query failed; refresh to retry.')};});};return Promise.all([safe(PM,['status']),safe(PM,['log']),safe(MGR,['list'])]);},
  reload(){return this.load().then(L.bind(function(d){const n=document.querySelector('#proxy-mode-root');if(n)n.replaceWith(this.render(d));},this));},
  action(p,a,title){ui.showModal(title,[E('p',{'class':'spinning'},[_('Applying…')])]);return run(p,a).then(L.bind(function(r){ui.hideModal();if(r.code!==0){err(r);return;}ui.addNotification(null,E('p',{},[r.stdout||_('Done')]),'info');return this.reload();},this));},
  edit(m){ui.showModal(_('Loading Mode ')+m.id,[E('p',{'class':'spinning'},[_('Loading…')])]);return run(MGR,['read',m.id]).then(L.bind(function(r){if(r.code!==0){ui.hideModal();err(r);return;}const name=E('input',{'class':'cbi-input-text','value':m.name,'style':'width:100%'});const ta=E('textarea',{'class':'cbi-input-textarea','style':'width:100%;min-height:480px;font-family:monospace'},[r.stdout]);ui.showModal(_('Edit Mode ')+m.id,[E('p',{},[_('Edit the base mode JSON only. IPv6-block variants are generated automatically.')]),name,ta,E('div',{'class':'right'},[E('button',{'class':'btn','click':ui.hideModal},[_('Cancel')]),' ',E('button',{'class':'btn cbi-button-positive','click':ui.createHandlerFn(this,function(){let obj;try{obj=JSON.parse(ta.value);}catch(e){ui.addNotification(null,E('p',{},[_('Invalid JSON: ')+e.message]),'error');return;}ui.showModal(_('Saving'),[E('p',{'class':'spinning'},[_('Validating…')])]);return run(MGR,['save',m.id,JSON.stringify(obj,null,2)+'\n']).then(L.bind(function(s){if(s.code!==0){ui.hideModal();err(s);return;}return run(MGR,['rename',m.id,(name.value||'').trim()||('Mode '+m.id)]).then(L.bind(function(n){ui.hideModal();if(n.code!==0){err(n);return;}return this.reload();},this));},this));})},[_('Validate & Save')])])]);},this));},
+ subscribe(){
+  const name=E('input',{'class':'cbi-input-text','placeholder':_('Subscription'),'maxlength':'80','style':'width:100%'});
+  const url=E('input',{'class':'cbi-input-text','type':'password','autocomplete':'off','placeholder':'https://…','maxlength':'4096','style':'width:100%'});
+  ui.showModal(_('Import Subscription'),[
+   E('p',{},[_('Use a trusted HTTPS URL returning a complete sing-box router TUN JSON. A new mode is saved and activated; existing modes are not overwritten. The URL is not saved.')]),
+   E('label',{},[_('Name (optional)')]),name,
+   E('label',{},[_('Subscription URL')]),url,
+   E('div',{'class':'right'},[
+    E('button',{'class':'btn','click':ui.hideModal},[_('Cancel')]),' ',
+    E('button',{'class':'btn cbi-button-positive','click':ui.createHandlerFn(this,function(){
+     const address=url.value.trim(), label=name.value.trim();
+     if(!address.startsWith('https://')){ui.addNotification(null,E('p',{},[_('Enter an HTTPS subscription URL.')]),'error');return;}
+     url.value='';
+     return this.startSubscription(label,address);
+    })},[_('Import & Switch')])
+   ])
+  ]);
+ },
+ startSubscription(name,address){
+  const progress=E('p',{'class':'spinning'},[_('Starting subscription import…')]);
+  ui.showModal(_('Subscription'),[progress]);
+  const finish=L.bind(function(message,ok){
+   ui.hideModal();
+   ui.addNotification(null,E('p',{},[message]),ok?'info':'error');
+   return this.reload().catch(function(){});
+  },this);
+  const delay=function(){return new Promise(function(resolve){window.setTimeout(resolve,2000);});};
+  const poll=function(id,left){
+   if(left<=0)return finish(_('The background job may still be running. Refresh Mode Manager later. Job: ')+id,false);
+   return run(MGR,['subscribe-status',id]).then(function(r){
+    if(r.code!==0)return finish(_('Unable to read subscription job. Refresh Mode Manager later.'),false);
+    const i=r.stdout.indexOf('\t'), state=r.stdout.slice(0,i), message=r.stdout.slice(i+1);
+    if(state==='success'||state==='error')return finish(message,state==='success');
+    if(state!=='working')return finish(_('Unknown subscription job status.'),false);
+    progress.textContent=message;
+    return delay().then(function(){return poll(id,left-1);});
+   },function(){return delay().then(function(){return poll(id,left-1);});});
+  };
+  return run(MGR,['subscribe-start',name,address]).then(function(r){
+   if(r.code!==0)return finish(r.stdout||_('Subscription could not be started.'),false);
+   if(!/^[a-zA-Z0-9]{6}$/.test(r.stdout))return finish(_('Invalid subscription job ID.'),false);
+   return poll(r.stdout,120);
+  },function(){return finish(_('Subscription request failed. Check LAN connectivity.'),false);});
+ },
  create(ms){
   const hasModes=ms.length>0;
   const method=E('select',{'class':'cbi-input-select'},[
@@ -109,7 +153,7 @@ return view.extend({
     statusCard(_('sing-box IPv6 Rule'),ipv6Blocked?(ruleOk?_('Active'):_('Missing')):_('Not Required'),ipv6Blocked?(ruleOk?'good':'bad'):'muted',ipv6Blocked?_('IPv6 reject rule in active config'):_('No forced IPv6 rejection'))
    ]),
    E('div',{'class':'pm-section'},[E('h3',{},[_('Status'),running?chip(_('Healthy'),'good'):chip(_('Stopped'),'bad')]),E('pre',{'class':'pm-raw-status'},[s])]),
-   E('div',{'class':'pm-section'},[E('h3',{},[_('Mode Manager'),chip(ms.length+' '+_('Modes'),'info')]),E('div',{'class':'pm-actions','style':'margin-bottom:.7rem'},[E('button',{'class':'btn cbi-button-positive','click':ui.createHandlerFn(this,function(){return this.create(ms);})},[_('Add Mode')])]),E('table',{'class':'table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th'},[_('Mode')]),E('th',{'class':'th'},[_('Name')]),E('th',{'class':'th'},[_('Size')]),E('th',{'class':'th'},[_('Actions')])])].concat(rows))]),
+   E('div',{'class':'pm-section'},[E('h3',{},[_('Mode Manager'),chip(ms.length+' '+_('Modes'),'info')]),E('div',{'class':'pm-actions','style':'margin-bottom:.7rem'},[E('button',{'class':'btn cbi-button-positive','click':ui.createHandlerFn(this,function(){return this.create(ms);})},[_('Add Mode')]),E('button',{'class':'btn cbi-button-action','click':ui.createHandlerFn(this,function(){return this.subscribe();})},[_('Import Subscription')])]),E('table',{'class':'table'},[E('tr',{'class':'tr table-titles'},[E('th',{'class':'th'},[_('Mode')]),E('th',{'class':'th'},[_('Name')]),E('th',{'class':'th'},[_('Size')]),E('th',{'class':'th'},[_('Actions')])])].concat(rows))]),
    E('div',{'class':'pm-section'},[E('h3',{},[_('IPv6 Leak Protection'),' ',ipv6Blocked?chip(_('ON'),'good'):chip(_('OFF'),'warn')]),E('div',{'class':'pm-actions'},[
     E('button',{'class':'btn cbi-button-positive '+(ipv6Blocked?'pm-selected-good':''),'disabled':ipv6Blocked?'':null,'click':ui.createHandlerFn(this,function(){return this.action(PM,['ipv6','block'],_('Blocking IPv6'));})},[ipv6Blocked?'✓ ': '',_('Block IPv6')]),
     E('button',{'class':'btn '+(!ipv6Blocked?'cbi-button-action pm-selected-warn':''),'disabled':!ipv6Blocked?'':null,'click':ui.createHandlerFn(this,function(){return this.action(PM,['ipv6','allow'],_('Allowing IPv6'));})},[!ipv6Blocked?'✓ ': '',_('Allow IPv6')])
